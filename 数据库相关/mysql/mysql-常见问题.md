@@ -1,3 +1,5 @@
+# Mysql知识库
+
 ## MySQL常见问题
 
 ### 通过系统线程查找占用CPU资源最高的SQL
@@ -39,7 +41,25 @@
    ```sql
    mysql > show processlist;
 
-## 安全配置
+### MySQL 内存碎片排查
+
+**异常表现**：`mysqld` 进程占用的物理内存（RSS / 匿名内存）持续攀升至约 **54GB（54,735.9 MB）**，远超 Buffer Pool 设定值，且在业务低峰期也不会自动回落。
+
+```shell
+awk '/Anonymous/ {sum+=$2} END {print sum/1024 " MB (Anonymous Memory)"}' /proc/$(pgrep -of mysqld)/smaps
+```
+
+```sql
+SHOW GLOBAL STATUS LIKE 'Open_tables';
+SHOW GLOBAL STATUS LIKE 'Opened_tables';
+--- 初始 `table_open_cache` 过小（2048），导致大量表被频繁打开与关闭，`Opened_tables` 累计高达 **4.22 亿次**。
+SET GLOBAL table_open_cache = 16384;
+SET GLOBAL table_definition_cache = 8192;
+```
+
+
+
+## 安全相关
 
 ### 安全登录
 
@@ -58,6 +78,8 @@ port = 8066
 #通过--login-path参数快捷登录密码不会留痕
 mysql --login-path=itp
 ```
+
+### SSL加密登录
 
 * 通过SSL加密
 
